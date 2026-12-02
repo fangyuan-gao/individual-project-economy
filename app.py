@@ -1,6 +1,3 @@
-st.title("时空透镜：中国省域居民消费结构演化解析")
-st.write("这是我在数据分析课上部署的第一个 Streamlit 云端应用。")
-
 import json
 import os
 
@@ -9,6 +6,9 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
+st.title("时空透镜：中国省域居民消费结构演化解析")
+st.write("这是我在数据分析课上部署的第一个 Streamlit 云端应用。")
 
 # ============================================================
 # 0. 基础配置：八大类消费、东中西三大区域
