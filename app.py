@@ -194,16 +194,22 @@ def prepare(df: pd.DataFrame):
 # ============================================================
 # 2. 模块2：交互筛选控件
 # ============================================================
-st.title("🔍 时空透镜：中国省域居民消费结构演化解析")
-st.caption("2013–2024 年 31 省（自治区、直辖市）居民八大类消费面板数据的交互式可视化"
-           "｜全省居民合并口径、名义值、不含港澳台")
-
 raw, is_demo, source_name = load_raw()
 df_all, dropped, n_missing = prepare(raw)
 
 if df_all.empty:
     st.error("没有读到可用数据。请检查 csv 是否包含：地区、年份、人均可支配收入、八大类消费支出。")
     st.stop()
+
+y_min, y_max = int(df_all["年份"].min()), int(df_all["年份"].max())
+n_years = int(df_all["年份"].nunique())
+n_prov = int(df_all["地区"].nunique())
+theoretical = n_prov * n_years
+
+st.title("🔍 时空透镜：中国省域居民消费结构演化解析")
+st.caption(f"{y_min}–{y_max} 年 {n_prov} 省（自治区、直辖市）居民八大类消费面板数据的交互式可视化"
+           "｜数据来源：国家统计局《中国统计年鉴》分地区居民人均消费支出构成表"
+           "｜全省居民合并口径、名义值、不含港澳台")
 
 if is_demo:
     st.warning("⚠️ 当前为**内置示例数据**（按合理量级模拟，**不是真实统计值**），仅用于验证功能。"
@@ -238,7 +244,7 @@ with st.sidebar:
         provinces = pool
         st.caption("未选择省份，已默认使用所选区域内的全部省份。")
 
-    y0, y1 = st.slider("年份区间（滑动）", YEAR_START, YEAR_END, (YEAR_START, YEAR_END))
+    y0, y1 = st.slider("年份区间（滑动）", y_min, y_max, (y_min, y_max))
     options = list(range(y1, y0 - 1, -1))
     year_pick = st.selectbox("分析年份（用于空间分布）", options,
                              key=f"year_{y0}_{y1}")
@@ -264,7 +270,7 @@ long_df["消费类别"] = long_df["消费类别"].str.replace("占比", "", rege
 # 顶部指标卡
 year_now = df_all[df_all["年份"] == year_pick]
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("样本数 / 理论 372", f"{len(df_all)}")
+c1.metric(f"样本数 / 理论 {theoretical}", f"{len(df_all)}")
 c2.metric("覆盖省份", f"{df_all['地区'].nunique()} 个")
 c3.metric("覆盖年份", f"{df_all['年份'].nunique()} 年")
 engel_now = year_now["恩格尔系数"].mean()
@@ -278,7 +284,7 @@ if n_missing or len(dropped):
 # ============================================================
 # 3. 模块3：时序变迁
 # ============================================================
-st.subheader("一、消费结构的时序变迁（2013–2024）")
+st.subheader(f"一、消费结构的时序变迁（{y_min}–{y_max}）")
 left, right = st.columns(2)
 
 with left:
@@ -396,13 +402,14 @@ st.download_button(
 with st.expander("📄 数据说明 / 如何接入真实统计年鉴数据"):
     st.markdown(f"""
 **当前数据来源**：{source_name}
+（国家统计局《中国统计年鉴》2015—2025 年“分地区居民人均消费支出（当年）”表，逐省八大类支出）
 
 **字段要求**（列名写「食品烟酒支出」「居住(元)」等都能自动识别）：
 
 | 列名 | 说明 |
 | --- | --- |
 | 地区 | 省级名称，如「北京」「内蒙古」 |
-| 年份 | 2013–2024 的整数 |
+| 年份 | 2014–2024 的整数 |
 | 人均可支配收入 | 元，名义值 |
 | 八大类消费支出 | 食品烟酒 / 衣着 / 居住 / 生活用品及服务 / 交通通信 / 教育文化娱乐 / 医疗保健 / 其他用品及服务 |
 
@@ -414,7 +421,7 @@ with st.expander("📄 数据说明 / 如何接入真实统计年鉴数据"):
 2. 只用省级汇总数据，不引入地市、县级数据；
 3. 城镇与农村合并为全省居民口径；
 4. 使用年鉴名义值，不做 CPI 平减；
-5. 不含港澳台，理论样本 31 省 × 12 年 = 372 条。
+5. 不含港澳台；2013 年《中国统计年鉴》只发布城乡分列口径，没有全省居民八大类分省数据，因此实际区间为 2014–2024 年（31 省 × 11 年 = 341 条），符合开题报告风险预案 R1 的时间降级。
 """)
     if is_demo:
         st.download_button(
