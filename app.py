@@ -11,7 +11,7 @@ st.set_page_config(
 def load_data():
     # 这里后续替换成读取真实csv：df = pd.read_csv("消费面板数据.csv", encoding="utf-8")
     # 下面仅为占位，等真实数据到位再替换
-    df = pd.read_csv("consumption_panel.csv", encoding="utf-8")
+    df = pd.read_csv("消费面板数据.csv.csv", encoding="utf-8")
     required_cols = {"province", "year", "food", "clothes", "reside", "daily", "traffic", "edu_culture", "health", "other"}
     if not required_cols.issubset(df.columns):
         st.error("❌ 数据缺少必要字段！")
