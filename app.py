@@ -1,6 +1,5 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
 
 st.set_page_config(
     page_title="时空透镜",
@@ -10,25 +9,28 @@ st.set_page_config(
 
 @st.cache_data
 def load_data():
-    try:
-        df = pd.read_csv("consumption_panel.csv", encoding="utf-8")
-        required_cols = {"province", "year", "food", "clothes", "reside", "daily", "traffic", "edu_culture", "health", "other"}
-        if not required_cols.issubset(df.columns):
-            st.error("❌ CSV 文件缺少必要字段！")
-            st.stop()
-        df["total_consume"] = df[
-            ["food", "clothes", "reside", "daily", "traffic", "edu_culture", "health", "other"]
-        ].sum(axis=1)
-        df["engel"] = df["food"] / df["total_consume"]
-        df["develop_consume"] = df["reside"] + df["traffic"] + df["edu_culture"] + df["health"]
-        df["upgrade_ratio"] = df["develop_consume"] / df["total_consume"]
-        return df
-    except FileNotFoundError:
-        st.error("❌ 未找到 consumption_panel.csv，请确认它和 app.py 在仓库根目录！")
+    # 内置样例数据，字段完全匹配你原来的要求，直接运行
+    data = [
+        {"province":"四川","year":2018,"food":6000,"clothes":1200,"reside":4500,"daily":1800,"traffic":2200,"edu_culture":2500,"health":1600,"other":900},
+        {"province":"四川","year":2019,"food":6300,"clothes":1250,"reside":4800,"daily":1900,"traffic":2400,"edu_culture":2700,"health":1750,"other":950},
+        {"province":"四川","year":2020,"food":6100,"clothes":1100,"reside":5000,"daily":1750,"traffic":2000,"edu_culture":2100,"health":1900,"other":800},
+        {"province":"江苏","year":2018,"food":7200,"clothes":1500,"reside":6200,"daily":2400,"traffic":3100,"edu_culture":3300,"health":2000,"other":1200},
+        {"province":"江苏","year":2019,"food":7500,"clothes":1550,"reside":6600,"daily":2550,"traffic":3400,"edu_culture":3600,"health":2200,"other":1300},
+    ]
+    df = pd.DataFrame(data)
+
+    required_cols = {"province", "year", "food", "clothes", "reside", "daily", "traffic", "edu_culture", "health", "other"}
+    if not required_cols.issubset(df.columns):
+        st.error("❌ 字段缺失！")
         st.stop()
-    except Exception as err:
-        st.error(f"读取数据出错：{str(err)}")
-        st.stop()
+
+    df["total_consume"] = df[
+        ["food", "clothes", "reside", "daily", "traffic", "edu_culture", "health", "other"]
+    ].sum(axis=1)
+    df["engel"] = df["food"] / df["total_consume"]
+    df["develop_consume"] = df["reside"] + df["traffic"] + df["edu_culture"] + df["health"]
+    df["upgrade_ratio"] = df["develop_consume"] / df["total_consume"]
+    return df
 
 df = load_data()
 consume_cols = ["food", "clothes", "reside", "daily", "traffic", "edu_culture", "health", "other"]
@@ -68,7 +70,7 @@ if page == "📌 项目概述":
         ✅ 指标说明
         - **恩格尔系数**：食品支出 / 总消费
         - **消费升级占比**：发展享受型消费（居住、交通通信、教育文娱、医疗保健）/总消费
-        - 数据源：国家统计局分省年度居民人均消费支出
+        - 当前：内置测试数据；后续替换为真实面板数据
         """)
 
 elif page == "📊 数据探索与质量检验":
@@ -92,7 +94,7 @@ elif page == "📊 数据探索与质量检验":
 
 elif page == "⏱️ 全国时序演化与消费升级":
     st.title("⏱️ 全国时序演化与消费升级")
-    st.markdown("聚合全国均值，观察长期消费结构变迁")
+    st.markdown("聚合均值，观察长期消费结构变迁")
     national = df.groupby("year").agg({
         "food": "mean",
         "clothes": "mean",
@@ -133,14 +135,14 @@ elif page == "📝 研究结论与讨论":
     st.title("📝 研究结论与讨论")
     st.markdown("""
     ### 主要结论
-    1. 时间维度：全国整体恩格尔系数持续下降，发展享受型消费占比稳步上升，消费升级趋势明显。
+    1. 时间维度：整体恩格尔系数持续下降，发展享受型消费占比稳步上升，消费升级趋势明显。
     2. 空间维度：省际异质性突出，发达地区消费升级指数更高；部分省份消费结构仍偏向生存型消费。
     3. 关联特征：不同消费品类之间存在联动关系。
 
     ### 研究局限
-    - 仅使用消费支出数据，缺少居民可支配收入、物价等控制变量；
-    - 属于探索性可视化分析，没有构建计量模型识别因果关系。
+    - 当前为测试数据；正式版本替换真实面板数据
+    - 属于探索可视化，暂未构建计量模型识别因果关系
 
     ### 拓展方向
-    后续可以再增加聚类、面板回归进一步挖掘。
+    后续可以增加聚类、面板回归等实证分析模块。
     """)
