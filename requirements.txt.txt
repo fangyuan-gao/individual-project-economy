@@ -1,1 +1,5 @@
-streamlit
+streamlit>=1.30
+pandas>=1.5
+matplotlib>=3.5
+seaborn>=0.12
+scikit-learn>=1.2
