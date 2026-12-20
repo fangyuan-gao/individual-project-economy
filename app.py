@@ -9,21 +9,13 @@ st.set_page_config(
 
 @st.cache_data
 def load_data():
-    # 内置样例数据，字段完全匹配你原来的要求，直接运行
-    data = [
-        {"province":"四川","year":2018,"food":6000,"clothes":1200,"reside":4500,"daily":1800,"traffic":2200,"edu_culture":2500,"health":1600,"other":900},
-        {"province":"四川","year":2019,"food":6300,"clothes":1250,"reside":4800,"daily":1900,"traffic":2400,"edu_culture":2700,"health":1750,"other":950},
-        {"province":"四川","year":2020,"food":6100,"clothes":1100,"reside":5000,"daily":1750,"traffic":2000,"edu_culture":2100,"health":1900,"other":800},
-        {"province":"江苏","year":2018,"food":7200,"clothes":1500,"reside":6200,"daily":2400,"traffic":3100,"edu_culture":3300,"health":2000,"other":1200},
-        {"province":"江苏","year":2019,"food":7500,"clothes":1550,"reside":6600,"daily":2550,"traffic":3400,"edu_culture":3600,"health":2200,"other":1300},
-    ]
-    df = pd.DataFrame(data)
-
+    # 这里后续替换成读取真实csv：df = pd.read_csv("consumption_panel.csv", encoding="utf-8")
+    # 下面仅为占位，等真实数据到位再替换
+    df = pd.read_csv("consumption_panel.csv", encoding="utf-8")
     required_cols = {"province", "year", "food", "clothes", "reside", "daily", "traffic", "edu_culture", "health", "other"}
     if not required_cols.issubset(df.columns):
-        st.error("❌ 字段缺失！")
+        st.error("❌ 数据缺少必要字段！")
         st.stop()
-
     df["total_consume"] = df[
         ["food", "clothes", "reside", "daily", "traffic", "edu_culture", "health", "other"]
     ].sum(axis=1)
@@ -32,28 +24,46 @@ def load_data():
     df["upgrade_ratio"] = df["develop_consume"] / df["total_consume"]
     return df
 
-df = load_data()
+try:
+    df = load_data()
+except FileNotFoundError:
+    st.error("⚠️ 请上传包含全部省份真实数据的 consumption_panel.csv 到仓库根目录！")
+    st.stop()
+
 consume_cols = ["food", "clothes", "reside", "daily", "traffic", "edu_culture", "health", "other"]
 
+# 侧边导航 + 筛选器
 st.sidebar.title("🔍 时空透镜导航")
 page = st.sidebar.radio(
     "选择分析板块",
     [
         "📌 项目概述",
         "📊 数据探索与质量检验",
-        "⏱️ 全国时序演化与消费升级",
-        "🗺️ 省域空间分布与对比",
-        "🎛️ 多省份动态对比",
+        "⏱️ 时序演化与消费升级",
+        "🗺️ 省域空间分布对比",
+        "🎛️ 多省份对比时序图",
         "🔗 消费支出相关性分析",
         "📝 研究结论与讨论"
     ]
 )
+st.sidebar.divider()
+st.sidebar.subheader("筛选面板")
+min_y, max_y = int(df["year"].min()), int(df["year"].max())
+year_range = st.sidebar.slider("时间范围", min_value=min_y, max_value=max_y, value=(min_y, max_y))
+prov_list = sorted(df["province"].unique())
+selected_provinces = st.sidebar.multiselect("勾选需要对比的省份", options=prov_list, default=prov_list)
+
+df_filtered = df[
+    (df["year"] >= year_range[0]) &
+    (df["year"] <= year_range[1]) &
+    (df["province"].isin(selected_provinces))
+]
 
 if page == "📌 项目概述":
     st.title("时空透镜：中国省域居民消费结构演化解析")
     st.subheader("基于面板数据的消费升级时空异质性探索")
-    col1, col2 = st.columns([3, 2])
-    with col1:
+    c1, c2 = st.columns([3,2])
+    with c1:
         st.markdown("""
         ### 研究背景
         消费是内需驱动的重要抓手。随着经济持续增长，我国居民消费结构由生存型消费逐步转向发展型、享受型消费。
@@ -61,88 +71,78 @@ if page == "📌 项目概述":
 
         ### 研究路径
         1. 数据校验与探索性分析
-        2. 时序维度：追踪全国消费结构变迁、恩格尔系数、消费升级指数趋势
-        3. 空间维度：横向对比各省消费特征
+        2. 时序维度：追踪消费结构变迁、恩格尔系数、消费升级指数趋势
+        3. 空间维度：横向多省份对比
         4. 关联分析：挖掘各类消费支出的联动关系
         """)
-    with col2:
+    with c2:
         st.info("""
         ✅ 指标说明
         - **恩格尔系数**：食品支出 / 总消费
         - **消费升级占比**：发展享受型消费（居住、交通通信、教育文娱、医疗保健）/总消费
-        - 当前：内置测试数据；后续替换为真实面板数据
+        - 数据来源：外部真实统计面板数据
         """)
 
 elif page == "📊 数据探索与质量检验":
     st.title("📊 数据探索与质量检验")
-    col_a, col_b = st.columns(2)
-    with col_a:
+    st.caption("结果跟随侧边时间、省份筛选联动")
+    ca, cb = st.columns(2)
+    with ca:
         st.subheader("样本预览")
-        st.dataframe(df.head(8))
-    with col_b:
-        st.subheader("基础统计信息")
-        st.metric("总样本条数", f"{df.shape[0]}")
-        st.metric("省份数量", f"{df['province'].nunique()}")
-        st.metric("时间跨度", f"{df['year'].min()} — {df['year'].max()}")
+        st.dataframe(df_filtered.head(12))
+    with cb:
+        st.subheader("统计概况")
+        st.metric("筛选后样本量", df_filtered.shape[0])
+        st.metric("选中省份数", df_filtered["province"].nunique())
+        st.metric("选定时间区间", f"{year_range[0]} — {year_range[1]}")
+    st.subheader("描述统计")
+    st.dataframe(df_filtered.describe())
+    st.subheader("缺失值统计")
+    st.dataframe(df_filtered.isnull().sum())
 
-    st.subheader("描述性统计")
-    st.dataframe(df.describe())
+elif page == "⏱️ 时序演化与消费升级":
+    st.title("⏱️ 时序演化与消费升级")
+    st.caption("按年份聚合选中省份均值")
+    if df_filtered.empty:
+        st.warning("当前筛选没有数据，请调整侧边筛选条件！")
+    else:
+        agg_year = df_filtered.groupby("year")[["engel","upgrade_ratio"]].mean().reset_index()
+        st.line_chart(agg_year, x="year", y=["engel","upgrade_ratio"])
 
-    st.subheader("缺失值检测")
-    missing = df.isnull().sum()
-    st.dataframe(missing)
+elif page == "🗺️ 省域空间分布对比":
+    st.title("🗺️ 省域空间分布对比")
+    if df_filtered.empty:
+        st.warning("当前筛选没有数据！")
+    else:
+        latest = df_filtered["year"].max()
+        df_latest = df_filtered[df_filtered["year"] == latest].sort_values("engel")
+        st.subheader(f"{latest} 年各省恩格尔系数对比")
+        st.bar_chart(df_latest, x="province", y="engel")
 
-elif page == "⏱️ 全国时序演化与消费升级":
-    st.title("⏱️ 全国时序演化与消费升级")
-    st.markdown("聚合均值，观察长期消费结构变迁")
-    national = df.groupby("year").agg({
-        "food": "mean",
-        "clothes": "mean",
-        "reside": "mean",
-        "daily": "mean",
-        "traffic": "mean",
-        "edu_culture": "mean",
-        "health": "mean",
-        "other": "mean",
-        "engel": "mean",
-        "upgrade_ratio": "mean"
-    }).reset_index()
-    st.line_chart(national, x="year", y=["engel", "upgrade_ratio"])
-    st.success("解读：恩格尔系数下降、发展享受消费占比上升，是消费升级典型特征。")
-
-elif page == "🗺️ 省域空间分布与对比":
-    st.title("🗺️ 省域空间分布与对比")
-    latest_year = df["year"].max()
-    st.subheader(f"{latest_year} 年各省恩格尔系数排序")
-    df_latest = df[df["year"] == latest_year].copy()
-    df_latest = df_latest.sort_values("engel")
-    st.bar_chart(df_latest, x="province", y="engel")
-
-elif page == "🎛️ 多省份动态对比":
-    st.title("🎛️ 多省份动态对比面板")
-    prov_all = sorted(df["province"].unique())
-    selected_provs = st.multiselect("选择多个省份对比", prov_all, default=[prov_all[0]])
-    if selected_provs:
-        sub = df[df["province"].isin(selected_provs)]
-        st.line_chart(sub, x="year", y="upgrade_ratio", color="province")
+elif page == "🎛️ 多省份对比时序图":
+    st.title("🎛️ 多省份对比时序图")
+    st.caption("可自由勾选省份，观察各省消费升级占比随时间变化")
+    if df_filtered.empty:
+        st.warning("当前筛选没有数据！")
+    else:
+        st.line_chart(df_filtered, x="year", y="upgrade_ratio", color="province")
 
 elif page == "🔗 消费支出相关性分析":
-    st.title("🔗 消费支出相关性")
-    corr = df[consume_cols].corr()
-    st.dataframe(corr)
+    st.title("🔗 消费支出相关性分析")
+    if len(df_filtered) < 3:
+        st.warning("样本过少，无法稳定计算相关矩阵")
+    else:
+        corr = df_filtered[consume_cols].corr()
+        st.dataframe(corr)
 
 elif page == "📝 研究结论与讨论":
     st.title("📝 研究结论与讨论")
     st.markdown("""
     ### 主要结论
     1. 时间维度：整体恩格尔系数持续下降，发展享受型消费占比稳步上升，消费升级趋势明显。
-    2. 空间维度：省际异质性突出，发达地区消费升级指数更高；部分省份消费结构仍偏向生存型消费。
-    3. 关联特征：不同消费品类之间存在联动关系。
+    2. 空间维度：省际异质性突出，不同省份消费升级进度存在差距。
+    3. 关联特征：各项消费支出之间存在联动关系。
 
     ### 研究局限
-    - 当前为测试数据；正式版本替换真实面板数据
-    - 属于探索可视化，暂未构建计量模型识别因果关系
-
-    ### 拓展方向
-    后续可以增加聚类、面板回归等实证分析模块。
+    分析结果依赖官方统计面板数据；本可视化是探索性分析，不代表严谨计量结论。
     """)
