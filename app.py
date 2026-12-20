@@ -1,8 +1,6 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-from sklearn.cluster import KMeans
-from sklearn.preprocessing import StandardScaler
 
 st.set_page_config(
     page_title="时空透镜",
@@ -45,7 +43,6 @@ page = st.sidebar.radio(
         "🗺️ 省域空间分布与对比",
         "🎛️ 多省份动态对比",
         "🔗 消费支出相关性分析",
-        "🧩 Kmeans 省份消费模式聚类",
         "📝 研究结论与讨论"
     ]
 )
@@ -58,14 +55,13 @@ if page == "📌 项目概述":
         st.markdown("""
         ### 研究背景
         消费是内需驱动的重要抓手。随着经济持续增长，我国居民消费结构由生存型消费逐步转向发展型、享受型消费。
-        区域发展不均衡使得各省消费升级节奏差异明显，本项目利用省级面板数据从时间、空间、关联、聚类多个角度探索消费模式差异。
+        区域发展不均衡使得各省消费升级节奏差异明显，本项目利用省级面板数据从时间、空间、关联多个角度探索消费模式差异。
 
         ### 研究路径
         1. 数据校验与探索性分析
         2. 时序维度：追踪全国消费结构变迁、恩格尔系数、消费升级指数趋势
         3. 空间维度：横向对比各省消费特征
         4. 关联分析：挖掘各类消费支出的联动关系
-        5. 无监督聚类：自动划分省份消费梯队
         """)
     with col2:
         st.info("""
@@ -93,9 +89,6 @@ elif page == "📊 数据探索与质量检验":
     st.subheader("缺失值检测")
     missing = df.isnull().sum()
     st.dataframe(missing)
-
-    st.subheader("总消费支出分布")
-    st.bar_chart(df, x="total_consume")
 
 elif page == "⏱️ 全国时序演化与消费升级":
     st.title("⏱️ 全国时序演化与消费升级")
@@ -136,19 +129,6 @@ elif page == "🔗 消费支出相关性分析":
     corr = df[consume_cols].corr()
     st.dataframe(corr)
 
-elif page == "🧩 Kmeans 省份消费模式聚类":
-    st.title("🧩 Kmeans 聚类：划分消费模式梯队")
-    latest_year = df["year"].max()
-    df_cluster = df[df["year"] == latest_year].copy()
-    feature_cols = ["engel", "upgrade_ratio"]
-    X = df_cluster[feature_cols]
-    scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X)
-    k = st.slider("聚类数量 K", min_value=2, max_value=5, value=3)
-    kmeans = KMeans(n_clusters=k, random_state=42, n_init="auto")
-    df_cluster["cluster"] = kmeans.fit_predict(X_scaled)
-    st.dataframe(df_cluster[["province", "engel", "upgrade_ratio", "cluster"]])
-
 elif page == "📝 研究结论与讨论":
     st.title("📝 研究结论与讨论")
     st.markdown("""
@@ -156,12 +136,11 @@ elif page == "📝 研究结论与讨论":
     1. 时间维度：全国整体恩格尔系数持续下降，发展享受型消费占比稳步上升，消费升级趋势明显。
     2. 空间维度：省际异质性突出，发达地区消费升级指数更高；部分省份消费结构仍偏向生存型消费。
     3. 关联特征：不同消费品类之间存在联动关系。
-    4. 聚类结果：省份可以划分不同消费梯队，说明消费升级不是同步推进，区域分化显著。
 
     ### 研究局限
     - 仅使用消费支出数据，缺少居民可支配收入、物价等控制变量；
     - 属于探索性可视化分析，没有构建计量模型识别因果关系。
 
     ### 拓展方向
-    后续可以引入面板回归、空间计量模型进一步挖掘空间效应。
+    后续可以再增加聚类、面板回归进一步挖掘。
     """)
